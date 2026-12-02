@@ -7,13 +7,15 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" />
   <meta name="theme-color" content="#1f6feb" />
-  <script type="module" crossorigin src="./assets/index-Tom3SRlF.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D48YRLwZ.css">
+  <script type="module" crossorigin src="./assets/index-DgmIJ6tN.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-gyhKi0lx.css">
 </head>
 <body>
   <header class="toolbar">
     <strong class="brand">Fill &amp; Sign</strong>
-    <label class="btn">Open PDF<input id="fileInput" type="file" accept="application/pdf,.pdf" hidden /></label>
+    <label class="btn" title="Open a PDF, or pick several PDFs / images to combine them">Open PDF<input id="fileInput" type="file" accept="application/pdf,.pdf,image/*" multiple hidden /></label>
+    <button id="btnPages" class="btn" disabled title="Rotate, delete, reorder, merge, split">📄 Pages</button>
+    <button id="btnUndo" class="btn" hidden title="Undo the last page change">↶ Undo</button>
     <span class="sep"></span>
     <button id="btnSign" class="btn" disabled>✍️ Signature</button>
     <button id="btnInitials" class="btn" disabled>Initials</button>
@@ -30,6 +32,18 @@
   </header>
 
   <div id="hint" class="hint">Pick a tool, then click the page to add one — it stays on until Esc or you click it again. Drag to move, corner to resize, ✕ to remove.</div>
+
+  <aside id="sidebar" class="sidebar" hidden>
+    <div class="side-actions">
+      <label class="btn">+ Add PDFs / images<input id="addInput" type="file" accept="application/pdf,.pdf,image/*" multiple hidden /></label>
+      <button id="btnExtract" class="btn" title="Download the ticked pages as a new PDF">Extract ticked pages</button>
+      <button id="btnSplit" class="btn" title="Download every page as its own PDF (zip)">Split into pages</button>
+      <button id="btnImages" class="btn" title="Download the pages as PNG images">Save as images</button>
+      <button id="btnFlatten" class="btn" title="Fix typed form answers into the page so they can't be changed">Flatten form</button>
+    </div>
+    <p class="side-tip">Drag pages to reorder.</p>
+    <div id="thumbs"></div>
+  </aside>
 
   <div id="viewerContainer">
     <div id="viewer" class="pdfViewer"></div>
