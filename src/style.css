@@ -41,3 +41,4 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .typed-preview { height: 90px; font: 48px "Segoe Script", "Brush Script MT", cursive; color: #0b2a6b; padding: 8px; overflow: hidden; white-space: nowrap; }
 .remember { display: block; margin: 10px 0; font-size: 13px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.hint.saved { background: #e6f4ea; color: #1e4620; }

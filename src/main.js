@@ -392,7 +392,16 @@ $('btnSave').onclick = () => withBusy($('btnSave'), 'Saving…', async () => {
   const bytes = await buildSignedPdf();
   if (!openedFromDrive()) return download(bytes);
   const link = await saveToDrive(bytes, signedName());
-  if (confirm(`Saved "${signedName()}" to Google Drive. Open it now?`)) window.open(link, '_blank');
+  // show the result in the hint bar instead of a blocking confirm() popup
+  const hint = $('hint');
+  hint.textContent = `Saved "${signedName()}" to Google Drive. `;
+  const a = document.createElement('a');
+  a.href = link;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = 'Open it in Drive';
+  hint.appendChild(a);
+  hint.classList.add('saved');
 });
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
