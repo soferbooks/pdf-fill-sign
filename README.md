@@ -12,6 +12,7 @@ Built on open-source libraries, with only a thin layer of glue code (`src/main.j
 | [signature_pad](https://github.com/szimek/signature_pad) | MIT | Drawing signatures |
 | [SortableJS](https://github.com/SortableJS/Sortable) | MIT | Dragging page thumbnails to reorder |
 | [fflate](https://github.com/101arrowz/fflate) | MIT | Zipping split pages and page images |
+| [tesseract.js](https://github.com/naptha/tesseract.js) | Apache-2.0 | OCR (English, Hebrew) to make scanned pages searchable |
 
 ## Run it
 
@@ -42,7 +43,7 @@ and install it from there.
 - **Text / Date / Check:** click the button, then click on the page where you want it.
 - **Open PDF** with several PDFs or images selected combines them into one PDF.
 - **📄 Pages:** rotate or delete a page, drag to reorder, add more PDFs or images, download ticked pages,
-  split into one PDF per page, save pages as PNG images, or flatten the form. **↶ Undo** reverses a page change.
+  split into one PDF per page, save pages as PNG images, flatten the form, or **make text searchable (OCR)** in English, Hebrew, or both. Pages that already have text are skipped; the first run downloads the language data. **↶ Undo** reverses a page change.
 - Drag an item to move it, drag its blue corner to resize it, and click ✕ to remove it. Press Esc to cancel
   a tool.
 - **Download signed PDF** saves `<name> - signed.pdf`.

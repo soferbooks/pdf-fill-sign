@@ -531,6 +531,14 @@ $('btnImages').onclick = () => withBusy($('btnImages'), 'Working…', async () =
   const r = await pt.pagesToPngs(pdfjsLib, await buildSignedPdf(), baseName());
   download(r.bytes, r.name, r.type);
 });
+$('btnOcr').onclick = () => withBusy($('btnOcr'), 'Reading…', async () => {
+  let read = 0;
+  await changePages(async (doc) => {
+    read = await pt.ocrPdf(pdfjsLib, doc, $('ocrLang').value, (n, total) =>
+      ($('hint').textContent = `Reading page ${n} of ${total}… (the first run downloads the language data)`));
+  });
+  $('hint').textContent = read ? `Done: ${read} page(s) read. You can now search (Ctrl+F), select and copy the text.` : 'Every page already has text, so nothing needed reading.';
+});
 $('btnFlatten').onclick = () => withBusy($('btnFlatten'), 'Working…', () => changePages(pt.flattenForm));
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
