@@ -15,9 +15,11 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "fflate": "^0.8.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
-    "signature_pad": "^5.1.8"
+    "signature_pad": "^5.1.8",
+    "sortablejs": "^1.15.7"
   },
   "devDependencies": {
     "gh-pages": "^6.3.0",

@@ -3,13 +3,15 @@
 A small installable web app (PWA) for filling out PDF forms and signing them. All processing happens in
 your browser; the PDF is never uploaded anywhere.
 
-Built on open-source libraries, with only a thin layer of glue code (`src/main.js`):
+Built on open-source libraries, with only a thin layer of glue code (`src/main.js`, `src/pagetools.js`):
 
 | Library | Licence | Used for |
 |---|---|---|
 | [pdf.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`) | Apache-2.0 | Showing the PDF, typing into its form fields, saving the field values |
 | [pdf-lib](https://github.com/Hopding/pdf-lib) | MIT | Adding signatures, initials, text, dates and check marks to the saved PDF |
 | [signature_pad](https://github.com/szimek/signature_pad) | MIT | Drawing signatures |
+| [SortableJS](https://github.com/SortableJS/Sortable) | MIT | Dragging page thumbnails to reorder |
+| [fflate](https://github.com/101arrowz/fflate) | MIT | Zipping split pages and page images |
 
 ## Run it
 
@@ -38,6 +40,9 @@ and install it from there.
 - **✍️ Signature / Initials:** draw, type or upload a signature the first time. It is remembered on this
   device. Shift-click the button to make a new one.
 - **Text / Date / Check:** click the button, then click on the page where you want it.
+- **Open PDF** with several PDFs or images selected combines them into one PDF.
+- **📄 Pages:** rotate or delete a page, drag to reorder, add more PDFs or images, download ticked pages,
+  split into one PDF per page, save pages as PNG images, or flatten the form. **↶ Undo** reverses a page change.
 - Drag an item to move it, drag its blue corner to resize it, and click ✕ to remove it. Press Esc to cancel
   a tool.
 - **Download signed PDF** saves `<name> - signed.pdf`.

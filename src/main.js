@@ -2,12 +2,16 @@
 //   pdf.js (Mozilla, Apache-2.0)      – renders the PDF and its fillable form fields, saves typed values
 //   pdf-lib (MIT)                     – stamps signatures / text / dates / checks onto the saved PDF
 //   signature_pad (MIT)               – draws signatures
+//   SortableJS (MIT)                  – drag-to-reorder page thumbnails
+//   fflate (MIT)                      – zips split pages / page images (see pagetools.js)
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { EventBus, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import 'pdfjs-dist/web/pdf_viewer.css';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
 import SignaturePad from 'signature_pad';
+import Sortable from 'sortablejs';
+import * as pt from './pagetools.js';
 import './style.css';
 import { driveState, openFromDrive, openedFromDrive, saveToDrive } from './drive.js';
 
@@ -33,7 +37,9 @@ let placing = null;          // tool waiting for a click: {kind, ...}
 const items = [];            // overlay items we will stamp with pdf-lib
 
 // ---------- loading ----------
-async function openBytes(bytes, name) {
+const history = [];          // PDF bytes before each page change, for Undo
+async function openBytes(bytes, name, keepHistory) {
+  if (!keepHistory) history.length = 0;
   fileName = name || 'document.pdf';
   $('fileName').textContent = fileName;
   items.splice(0).forEach((it) => it.el.remove());
@@ -44,24 +50,36 @@ async function openBytes(bytes, name) {
   linkService.setDocument(pdfDoc);
   $('empty').hidden = true;
   document.querySelectorAll('.toolbar button').forEach((b) => (b.disabled = false));
+  $('btnUndo').hidden = !history.length;
+  if (!$('sidebar').hidden) renderThumbs();
 }
-async function openFile(file) {
-  openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+// One PDF opens as is; several files, or images, are combined into one new PDF.
+async function openFiles(list) {
+  const files = [...list].filter((f) => pt.isPdf(f) || pt.isImage(f));
+  if (!files.length) return;
+  if (files.length === 1 && pt.isPdf(files[0])) return openBytes(new Uint8Array(await files[0].arrayBuffer()), files[0].name);
+  const doc = await PDFDocument.create();
+  await pt.appendFiles(doc, files);
+  openBytes(await doc.save(), files[0].name.replace(/\.[^.]+$/, '') + (files.length > 1 ? ' - combined' : '') + '.pdf');
 }
-eventBus.on('pagesinit', () => (viewer.currentScaleValue = 'page-width'));
+let gotoPage = 0;
+eventBus.on('pagesinit', () => {
+  viewer.currentScaleValue = 'page-width';
+  if (gotoPage) viewer.currentPageNumber = Math.min(gotoPage, pdfDoc.numPages);
+  gotoPage = 0;
+});
 
-$('fileInput').addEventListener('change', (e) => e.target.files[0] && openFile(e.target.files[0]));
+$('fileInput').addEventListener('change', (e) => { openFiles(e.target.files); e.target.value = ''; });
 container.addEventListener('dragover', (e) => e.preventDefault());
 container.addEventListener('drop', (e) => {
   e.preventDefault();
-  const f = [...e.dataTransfer.files].find((f) => f.type === 'application/pdf' || f.name.endsWith('.pdf'));
-  if (f) openFile(f);
+  openFiles(e.dataTransfer.files);
 });
 
 // Installed-app entry point: Chrome / OS "Open with" hands files to us via the File Handling API.
 if ('launchQueue' in window) {
   window.launchQueue.setConsumer(async (params) => {
-    if (params.files?.length) openFile(await params.files[0].getFile());
+    if (params.files?.length) openFiles(await Promise.all(params.files.map((h) => h.getFile())));
   });
 }
 // Also support ?url=https://… for opening a PDF by link.
@@ -335,8 +353,9 @@ eventBus.on('scalechanging', () => items.forEach(layout));
 async function buildSignedPdf() {
     // 1) pdf.js writes the typed form-field values into the PDF
     const base = pdfDoc.annotationStorage.size ? await pdfDoc.saveDocument() : await pdfDoc.getData();
+    if (!items.length) return base;
     // 2) pdf-lib stamps our overlays on top
-    const out = await PDFDocument.load(base);
+    const out = await pt.loadPdf(base);
     const font = await out.embedFont(StandardFonts.Helvetica);
     const zapf = await out.embedFont(StandardFonts.ZapfDingbats);
     const pages = out.getPages();
@@ -344,21 +363,26 @@ async function buildSignedPdf() {
       const page = pages[it.pageNumber - 1];
       const vp = viewer.getPageView(it.pageNumber - 1).viewport;
       const s = vp.scale;
-      // convert from on-screen (top-left origin) to PDF user space using pdf.js' own viewport transform
-      const [px, py] = vp.convertToPdfPoint(it.x * s, it.y * s);
+      // convert on-screen points (top-left origin) to PDF user space with pdf.js' own viewport transform;
+      // anchor at the item's bottom-left and turn it with the page, so it stays upright on rotated pages
+      const pdfPt = (x, y) => vp.convertToPdfPoint(x * s, y * s);
+      const rotate = degrees(vp.rotation);
       if (it.kind === 'image') {
         const bytes = await fetch(it.url).then((r) => r.arrayBuffer());
         const img = it.url.startsWith('data:image/jp') ? await out.embedJpg(bytes) : await out.embedPng(bytes);
-        page.drawImage(img, { x: px, y: py - it.h, width: it.w, height: it.h });
+        const [px, py] = pdfPt(it.x, it.y + it.h);
+        page.drawImage(img, { x: px, y: py, width: it.w, height: it.h, rotate });
       } else {
         const text = it.text().trim();
         if (!text) continue;
         const isCheck = text === '✔';
         const lines = text.split('\n');
         lines.forEach((line, i) => {
+          const [px, py] = pdfPt(it.x + 2, it.y + it.fontSize * (i + 1) + 1);
           page.drawText(isCheck ? '4' : line, { // '4' is the ✔ glyph in ZapfDingbats
-            x: px + 2,
-            y: py - it.fontSize * (i + 1) - 1,
+            x: px,
+            y: py,
+            rotate,
             size: it.fontSize,
             font: isCheck ? zapf : font,
             color: rgb(0, 0, 0),
@@ -371,10 +395,10 @@ async function buildSignedPdf() {
 
 const signedName = () => fileName.replace(/\.pdf$/i, '') + ' - signed.pdf';
 
-function download(bytes) {
+function download(bytes, name = signedName(), type = 'application/pdf') {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-  a.download = signedName();
+  a.href = URL.createObjectURL(new Blob([bytes], { type }));
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
@@ -383,7 +407,7 @@ async function withBusy(btn, label, fn) {
   const old = btn.textContent;
   btn.disabled = true;
   btn.textContent = label;
-  try { await fn(); } catch (err) { console.error(err); alert('Could not save: ' + err.message); }
+  try { await fn(); } catch (err) { console.error(err); alert('Something went wrong: ' + err.message); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
 
@@ -403,6 +427,111 @@ $('btnSave').onclick = () => withBusy($('btnSave'), 'Saving…', async () => {
   hint.appendChild(a);
   hint.classList.add('saved');
 });
+
+// ---------- pages panel: rotate, delete, reorder, merge, extract, split, images, flatten ----------
+const baseName = () => fileName.replace(/\.pdf$/i, '');
+
+// Applies a pdf-lib change to the current PDF (with everything filled in and placed so far) and reopens it.
+async function changePages(fn) {
+  const before = await buildSignedPdf();
+  const doc = await pt.loadPdf(before);
+  await fn(doc);
+  const after = await doc.save();
+  history.push(before.slice());
+  gotoPage = viewer.currentPageNumber;
+  await openBytes(after, fileName, true);
+}
+
+$('btnUndo').onclick = () => {
+  if (!history.length) return;
+  gotoPage = viewer.currentPageNumber;
+  openBytes(history.pop(), fileName, true);
+};
+
+$('btnPages').onclick = () => {
+  const show = $('sidebar').hidden;
+  $('sidebar').hidden = !show;
+  document.body.classList.toggle('with-sidebar', show);
+  $('btnPages').classList.toggle('pressed', show);
+  viewer.currentScaleValue = 'page-width';
+  if (show) renderThumbs();
+};
+
+let thumbsJob = 0;
+async function renderThumbs() {
+  const job = ++thumbsJob;
+  const box = $('thumbs');
+  box.textContent = '';
+  // all thumbnails (and their buttons) appear at once; the pictures fill in one by one
+  const canvases = [];
+  for (let n = 1; n <= pdfDoc.numPages; n++) {
+    const el = document.createElement('div');
+    el.className = 'thumb';
+    el.dataset.index = n - 1;
+    const canvas = document.createElement('canvas');
+    canvas.title = 'Go to page ' + n;
+    canvas.onclick = () => (viewer.currentPageNumber = n);
+    el.append(canvas);
+    el.insertAdjacentHTML('beforeend', `<div class="thumb-bar"><label><input type="checkbox"> ${n}</label>
+      <span><button data-act="rotate" title="Rotate">↻</button><button data-act="delete" title="Delete page">🗑</button></span></div>`);
+    box.append(el);
+    canvases.push(canvas);
+  }
+  for (let n = 1; n <= canvases.length; n++) {
+    const page = await pdfDoc.getPage(n);
+    if (job !== thumbsJob) return; // a newer document replaced this one
+    const viewport = page.getViewport({ scale: 280 / page.getViewport({ scale: 1 }).width });
+    const canvas = canvases[n - 1];
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    try {
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    } catch {
+      return; // the document was replaced while drawing
+    }
+  }
+}
+
+$('thumbs').addEventListener('click', (e) => {
+  const act = e.target.dataset.act;
+  if (!act) return;
+  const i = +e.target.closest('.thumb').dataset.index;
+  if (act === 'delete' && pdfDoc.numPages === 1) return;
+  changePages((doc) => (act === 'rotate' ? pt.rotatePage(doc, i) : pt.deletePage(doc, i)));
+});
+
+Sortable.create($('thumbs'), {
+  animation: 150,
+  filter: 'button, input, label',
+  preventOnFilter: false,
+  onEnd: ({ oldIndex, newIndex }) => {
+    if (oldIndex === newIndex) return;
+    const order = [...$('thumbs').children].map((t) => +t.dataset.index);
+    changePages((doc) => pt.reorderPages(doc, order));
+  },
+});
+
+const ticked = () => [...$('thumbs').querySelectorAll('.thumb')]
+  .filter((t) => t.querySelector('input').checked)
+  .map((t) => +t.dataset.index);
+
+$('addInput').addEventListener('change', (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) changePages((doc) => pt.appendFiles(doc, files));
+});
+$('btnExtract').onclick = () => withBusy($('btnExtract'), 'Working…', async () => {
+  const sel = ticked();
+  if (!sel.length) return void ($('hint').textContent = 'Tick the pages you want to extract first.');
+  download(await pt.extractPages(await buildSignedPdf(), sel), `${baseName()} - pages ${sel.map((i) => i + 1).join(',')}.pdf`);
+});
+$('btnSplit').onclick = () => withBusy($('btnSplit'), 'Working…', async () =>
+  download(await pt.splitToZip(await buildSignedPdf(), baseName()), `${baseName()} - pages.zip`, 'application/zip'));
+$('btnImages').onclick = () => withBusy($('btnImages'), 'Working…', async () => {
+  const r = await pt.pagesToPngs(pdfjsLib, await buildSignedPdf(), baseName());
+  download(r.bytes, r.name, r.type);
+});
+$('btnFlatten').onclick = () => withBusy($('btnFlatten'), 'Working…', () => changePages(pt.flattenForm));
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
   navigator.serviceWorker.register('./sw.js');

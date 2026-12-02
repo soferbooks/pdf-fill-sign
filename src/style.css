@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; font: 14px system-ui, "Segoe UI", sans-ser
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .btn.primary:hover:not(:disabled) { background: #1a5fd0; }
-.btn.armed { outline: 2px solid var(--accent); background: #e7f0ff; }
+.btn.armed, .btn.pressed { outline: 2px solid var(--accent); background: #e7f0ff; }
 .hint { position: fixed; top: 52px; inset-inline: 0; padding: 6px 12px; font-size: 12px; color: #556; background: #f7f9fc; border-bottom: 1px solid var(--line); z-index: 9; }
 
 #viewerContainer { position: absolute; top: 80px; bottom: 0; left: 0; right: 0; overflow: auto; }
@@ -41,4 +41,16 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .typed-preview { height: 90px; font: 48px "Segoe Script", "Brush Script MT", cursive; color: #0b2a6b; padding: 8px; overflow: hidden; white-space: nowrap; }
 .remember { display: block; margin: 10px 0; font-size: 13px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sidebar { position: absolute; top: 80px; bottom: 0; left: 0; width: 190px; overflow-y: auto; background: #f7f9fc; border-right: 1px solid var(--line); padding: 8px; z-index: 5; }
+.sidebar[hidden] { display: none; }
+body.with-sidebar #viewerContainer { left: 190px; }
+.side-actions { display: flex; flex-direction: column; gap: 4px; }
+.side-actions .btn { text-align: center; font-size: 12px; }
+.side-tip { font-size: 11px; color: #667; margin: 8px 0 4px; }
+.thumb { position: relative; margin: 0 auto 10px; width: 140px; cursor: grab; text-align: center; font-size: 11px; color: #556; }
+.thumb canvas { width: 140px; display: block; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); cursor: pointer; }
+.thumb.sortable-ghost { opacity: .4; }
+.thumb-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.thumb-bar button { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 0 3px; }
+.thumb-bar button:hover { color: var(--accent); }
 .hint.saved { background: #e6f4ea; color: #1e4620; }
