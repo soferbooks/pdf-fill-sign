@@ -7,7 +7,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" />
   <meta name="theme-color" content="#1f6feb" />
-  <script type="module" crossorigin src="./assets/index-DgmIJ6tN.js"></script>
+  <script type="module" crossorigin src="./assets/index-BuA7Ob5j.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-gyhKi0lx.css">
 </head>
 <body>
@@ -40,6 +40,12 @@
       <button id="btnSplit" class="btn" title="Download every page as its own PDF (zip)">Split into pages</button>
       <button id="btnImages" class="btn" title="Download the pages as PNG images">Save as images</button>
       <button id="btnFlatten" class="btn" title="Fix typed form answers into the page so they can't be changed">Flatten form</button>
+      <select id="ocrLang" class="btn" title="Language of the scanned text">
+        <option value="eng">English</option>
+        <option value="heb">Hebrew</option>
+        <option value="heb+eng">Hebrew + English</option>
+      </select>
+      <button id="btnOcr" class="btn" title="Read scanned pages so their text can be searched, selected and copied">Make text searchable (OCR)</button>
     </div>
     <p class="side-tip">Drag pages to reorder.</p>
     <div id="thumbs"></div>
@@ -79,6 +85,6 @@
       </div>
     </form>
   </dialog>
-
+
 </body>
 </html>
