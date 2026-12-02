@@ -2,7 +2,12 @@
 // Google sends the user to our Open URL with ?state={"ids":[...],"action":"open","userId":"..."}.
 // We sign in with Google Identity Services (drive.file scope = only files the user opens with this app),
 // download the PDF through the Drive REST API, and save the signed copy back to Drive.
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+// Two Google Cloud projects use this same site: the private greatneckkollel.org app (default) and the public
+// Marketplace app, whose Drive "Open URL" adds ?app=public. Each project has its own OAuth client ID, and
+// drive.file access only covers files opened through the project that owns the client ID.
+const CLIENT_ID = new URLSearchParams(location.search).get('app') === 'public'
+  ? import.meta.env.VITE_GOOGLE_CLIENT_ID_PUBLIC
+  : import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const API = 'https://www.googleapis.com/drive/v3/files';
 
