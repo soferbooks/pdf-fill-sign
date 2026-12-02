@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDF Fill &amp; Sign</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" />
+  <meta name="theme-color" content="#1f6feb" />
+</head>
+<body>
+  <header class="toolbar">
+    <strong class="brand">Fill &amp; Sign</strong>
+    <label class="btn">Open PDF<input id="fileInput" type="file" accept="application/pdf,.pdf" hidden /></label>
+    <span class="sep"></span>
+    <button id="btnSign" class="btn" disabled>✍️ Signature</button>
+    <button id="btnInitials" class="btn" disabled>Initials</button>
+    <button id="btnText" class="btn" disabled>T Text</button>
+    <button id="btnDate" class="btn" disabled>📅 Date</button>
+    <button id="btnCheck" class="btn" disabled>✔ Check</button>
+    <span class="sep"></span>
+    <button id="zoomOut" class="btn" disabled>−</button>
+    <button id="zoomIn" class="btn" disabled>+</button>
+    <span class="grow"></span>
+    <span id="fileName" class="filename"></span>
+    <button id="btnDownload" class="btn" disabled hidden>Download</button>
+    <button id="btnSave" class="btn primary" disabled>Download signed PDF</button>
+  </header>
+
+  <div id="hint" class="hint">Pick a tool, then click the page to add one — it stays on until Esc or you click it again. Drag to move, corner to resize, ✕ to remove.</div>
+
+  <div id="viewerContainer">
+    <div id="viewer" class="pdfViewer"></div>
+    <div id="empty" class="empty">
+      <h2>Open a PDF to fill and sign</h2>
+      <p>Drop a PDF here, use <b>Open PDF</b>, or install this app and choose it from Chrome's PDF viewer / "Open with".</p>
+    </div>
+  </div>
+
+  <dialog id="sigDialog">
+    <form method="dialog" class="sig-form">
+      <h3 id="sigTitle">Your signature</h3>
+      <div class="tabs">
+        <button type="button" data-tab="draw" class="tab active">Draw</button>
+        <button type="button" data-tab="type" class="tab">Type</button>
+        <button type="button" data-tab="upload" class="tab">Upload</button>
+      </div>
+      <div data-panel="draw" class="panel">
+        <canvas id="sigCanvas" width="600" height="200"></canvas>
+        <button type="button" id="sigClear" class="btn">Clear</button>
+      </div>
+      <div data-panel="type" class="panel" hidden>
+        <input id="sigTyped" type="text" placeholder="Type your name" />
+        <div id="sigTypedPreview" class="typed-preview"></div>
+      </div>
+      <div data-panel="upload" class="panel" hidden>
+        <input id="sigUpload" type="file" accept="image/*" />
+      </div>
+      <label class="remember"><input id="sigRemember" type="checkbox" checked /> Remember on this device</label>
+      <div class="actions">
+        <button value="cancel" class="btn">Cancel</button>
+        <button id="sigOk" value="ok" class="btn primary">Use</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
